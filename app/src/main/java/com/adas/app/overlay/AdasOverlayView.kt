@@ -12,8 +12,10 @@ class AdasOverlayView @JvmOverloads constructor(
 
     var adasFrame: AdasFrame? = null
     var isRearViewActive = false
-    var scaleX = 1f
-    var scaleY = 1f
+
+    // Renamed: scaleX/scaleY clash with View's built-in properties
+    var detectionScaleX = 1f
+    var detectionScaleY = 1f
 
     private val paintSafe    = makeBoxPaint(Color.parseColor("#00E676"), 3f)
     private val paintCaution = makeBoxPaint(Color.parseColor("#FFD600"), 3f)
@@ -68,10 +70,11 @@ class AdasOverlayView @JvmOverloads constructor(
     }
 
     private fun drawVehicleBox(canvas: Canvas, v: TrackedVehicle) {
-        val l = v.boundingBox.left   * scaleX
-        val t = v.boundingBox.top    * scaleY
-        val r = v.boundingBox.right  * scaleX
-        val b = v.boundingBox.bottom * scaleY
+        // Use detectionScaleX/Y (our renamed properties) not scaleX/Y (View's transform)
+        val l = v.boundingBox.left   * detectionScaleX
+        val t = v.boundingBox.top    * detectionScaleY
+        val r = v.boundingBox.right  * detectionScaleX
+        val b = v.boundingBox.bottom * detectionScaleY
         val paint = boxPaintFor(v.warningLevel)
         val cs = minOf(r - l, b - t) * 0.22f
 
@@ -80,8 +83,10 @@ class AdasOverlayView @JvmOverloads constructor(
         canvas.drawLine(l, b-cs, l, b, paint);  canvas.drawLine(l, b, l+cs, b, paint)
         canvas.drawLine(r-cs, b, r, b, paint);  canvas.drawLine(r, b-cs, r, b, paint)
 
-        val dist = if (v.estimatedDistanceMeters > 500f) "—" else "${"%.0f".format(v.estimatedDistanceMeters)}m"
-        val spd  = if (v.relativeSpeedKmh == 0f) "" else " Δ${"%.0f".format(v.relativeSpeedKmh)}"
+        val dist = if (v.estimatedDistanceMeters > 500f) "—"
+                   else "${"%.0f".format(v.estimatedDistanceMeters)}m"
+        val spd  = if (v.relativeSpeedKmh == 0f) ""
+                   else " Δ${"%.0f".format(v.relativeSpeedKmh)}"
         val text = "${v.label.uppercase()} $dist$spd"
 
         labelPaint.getTextBounds(text, 0, text.length, tmpRect)
@@ -105,11 +110,13 @@ class AdasOverlayView @JvmOverloads constructor(
 
         frame.rearCollisionWarning?.let { w ->
             speedPaint.color = levelColor(w.level)
-            canvas.drawText("▲${"%.0f".format(w.vehicle.relativeSpeedKmh)}km/h", hR-55f, hudT+52f, speedPaint)
+            canvas.drawText("▲${"%.0f".format(w.vehicle.relativeSpeedKmh)}km/h",
+                hR-55f, hudT+52f, speedPaint)
         }
         frame.frontCollisionWarning?.let { w ->
             speedPaint.color = levelColor(w.level)
-            canvas.drawText("${"%.0f".format(w.vehicle.estimatedDistanceMeters)}m", hL+55f, hudT+52f, speedPaint)
+            canvas.drawText("${"%.0f".format(w.vehicle.estimatedDistanceMeters)}m",
+                hL+55f, hudT+52f, speedPaint)
         }
     }
 
@@ -120,7 +127,8 @@ class AdasOverlayView @JvmOverloads constructor(
         canvas.drawRect(0f, bY, width.toFloat(), bY+bH, bannerPaint)
 
         val dir = if (front) "▲ FRONT" else "▼ REAR"
-        val ttc = if (w.timeToCollisionSeconds < 99f) " TTC ${"%.1f".format(w.timeToCollisionSeconds)}s" else ""
+        val ttc = if (w.timeToCollisionSeconds < 99f)
+            " TTC ${"%.1f".format(w.timeToCollisionSeconds)}s" else ""
         val msg = "⚠  $dir  ${w.vehicle.label.uppercase()}  ${"%.0f".format(w.vehicle.estimatedDistanceMeters)}m$ttc"
         labelPaint.textSize = 22f
         labelPaint.color = Color.WHITE

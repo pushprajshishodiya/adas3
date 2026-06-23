@@ -74,8 +74,8 @@ class DashboardActivity : AppCompatActivity() {
     private fun updateUi(frame: AdasFrame) {
         binding.adasOverlay.apply {
             adasFrame = frame
-            scaleX = binding.previewFront.width.toFloat() / 640f
-            scaleY = binding.previewFront.height.toFloat() / 480f
+            detectionScaleX = binding.previewFront.width.toFloat() / 640f
+            detectionScaleY = binding.previewFront.height.toFloat() / 480f
             invalidate()
         }
 
